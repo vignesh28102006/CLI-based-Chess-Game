@@ -7,6 +7,8 @@ import views.*;
 import java.util.ArrayList;
 import java.util.InputMismatchException;
 import java.util.List;
+import java.util.Locale;
+import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 public class Main {
@@ -17,7 +19,8 @@ public class Main {
       
         System.out.println("WELCOME TO CONSOLE CHESS GAME");
         System.out.print("To start the game enter y or yes: ");
-        String init = sc.nextLine();
+        if (!sc.hasNextLine()) return;
+        String init = sc.nextLine().trim();
         
         if(init.equalsIgnoreCase("Y") || init.equalsIgnoreCase("yes")) {
             while (!chessMatch.isCheckMate()) {
@@ -36,20 +39,26 @@ public class Main {
                     System.out.print("Target position: ");
                     ChessPosition target = BoardView.readChessPosition(sc);
                     
-                    ChessPiece capturedPiece = chessMatch.performChessMove(source, target);
-                    if(capturedPiece != null) {
-                        capturedChessPieces.add(capturedPiece);
+                    String promotion = "Q";
+                    if (chessMatch.isPromotionMove(source, target)) {
+                        System.out.print("Promote to Q, R, B or N: ");
+                        while (true) {
+                            promotion = sc.nextLine().trim().toUpperCase(Locale.ROOT);
+                            if (promotion.matches("[QRBN]")) break;
+                            System.out.print("Choose Q, R, B or N: ");
+                        }
                     }
-                    
-                    if(chessMatch.getPromoted() != null) {
-                        System.out.println("Enter the letter of the piece to promote to (Q/R/B/N):");
-                        String type = sc.nextLine().toUpperCase();
-                        chessMatch.replacepromotedPiece(type);
+
+                    ChessPiece capturedPiece = chessMatch.performChessMove(source, target, promotion);
+                    if (capturedPiece != null) {
+                        capturedChessPieces.add(capturedPiece);
                     }
                 }
                 catch (ChessException | InputMismatchException e) {
                     System.out.println(e.getMessage());
-                    sc.nextLine();
+                }
+                catch (NoSuchElementException e) {
+                    return;
                 }
             }
 
