@@ -65,10 +65,15 @@ public class ChessMatch {
 
 
     public ChessPiece performChessMove(ChessPosition sourcePosition, ChessPosition targetPosition) {
+        return performChessMove(sourcePosition, targetPosition, "Q");
+    }
+
+    public ChessPiece performChessMove(ChessPosition sourcePosition, ChessPosition targetPosition, String promotion) {
         Position source = sourcePosition.toPosition();
         Position target = targetPosition.toPosition();
         validateSourcePosition(source);
         validateTargetPosition(source, target);
+        String promotionType = promotionCode(promotion);
         Piece capturedPiece = makeMove(source, target);
         if (testCheck(currentPlayer)) {
             undoMove(source, target, capturedPiece);
@@ -81,7 +86,7 @@ public class ChessMatch {
         if(movedPiece instanceof Pawn){
             if((movedPiece.getColor() == Color.WHITE && target.getRow() == 0 )||(movedPiece.getColor() == Color.BLACK && target.getRow() == 7 )){
                 promoted =  (ChessPiece)board.piece(target);
-                promoted = replacepromotedPiece("A");
+                promoted = replacepromotedPiece(promotionType);
             }
         }
 
@@ -108,9 +113,7 @@ public class ChessMatch {
         if(promoted == null){
             throw new IllegalStateException("There is no piece to be promoted.");
         }
-        if(!type.equals("T") && !type.equals("A") && !type.equals("C") && !type.equals("B")){
-            throw new InvalidParameterException("Invalid promotion type");
-        }
+        type = promotionCode(type);
         Position position = promoted.getChessPosition().toPosition();
         Piece p = board.removePiece(position);
         piecesOnTheBoard.remove(p);
@@ -119,7 +122,27 @@ public class ChessMatch {
         board.placePiece(newPiece,position);
         piecesOnTheBoard.add(newPiece);
 
+        promoted = newPiece;
         return newPiece;
+    }
+
+    private static String promotionCode(String type) {
+        return switch (type) {
+            case "Q", "A" -> "A";
+            case "R", "T" -> "T";
+            case "N", "C" -> "C";
+            case "B" -> "B";
+            default -> throw new InvalidParameterException("Invalid promotion type");
+        };
+    }
+
+    public boolean isPromotionMove(ChessPosition source, ChessPosition target) {
+        Position from = source.toPosition();
+        Position to = target.toPosition();
+        ChessPiece piece = (ChessPiece) board.piece(from);
+        return piece instanceof Pawn
+            && to.getRow() == (piece.getColor() == Color.WHITE ? 0 : 7)
+            && piece.possibleMove(to);
     }
 
     private ChessPiece newPiece(String type, Color color) {
